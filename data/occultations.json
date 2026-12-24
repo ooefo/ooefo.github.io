@@ -1,0 +1,8 @@
+[
+ {"num":1315,"nom":"Bronislawa","etoile":"UCAC4 556-011026","date":"2026-11-05","resultat":"positif",
+  "disparition":"04:55:42.35","reapparition":"04:55:49.14","erreur":0.063,"duree":6.79,"corde_km":75.4,"observateurs":5,"pays":["Belgique","Tchéquie"],
+  "cora":"https://astro.kretlow.de/cora/events/sodis/2026-11-05/UCAC4%20556-011026/(1315)%20Bronislawa/","sodis":"https://sodis.iota-es.de/view/?u=16227"},
+ {"num":721,"nom":"Tabora","etoile":"UCAC4 600-041987","date":"2026-10-31","resultat":"positif",
+  "disparition":"23:45:59.24","reapparition":"23:46:09.40","erreur":0.59,"duree":10.16,"corde_km":73.2,"observateurs":4,"pays":["Belgique","France","Espagne"],
+  "cora":"https://astro.kretlow.de/cora/events/sodis/2026-10-31/UCAC4%20600-041987/(721)%20Tabora/","sodis":"https://sodis.iota-es.de/view/?u=16161"}
+]
