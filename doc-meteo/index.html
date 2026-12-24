@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comment les prévisions sont calculées – Géodésique</title>
+<meta name="description" content="Sources, règles de calcul et limites des prévisions d'observation astronomique de l'observatoire Leptina One (R76).">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Chakra+Petch:wght@600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#050914;--panel:#0f1a33;--line:#263a5c;--ink:#eef4ff;--quiet:#b3c2dc;--acc:#74e4ff}
+html{scroll-behavior:smooth}
+*{box-sizing:border-box;min-width:0}
+.doc{max-width:860px}
+.doc h2{font-size:24px;margin-top:4px}
+.doc h3{font-size:19px;margin:30px 0 8px;scroll-margin-top:12px}
+.doc p,.doc li{color:#d3dbe8}
+.doc a{color:var(--acc)}
+.doc .lead{font-size:17px;color:var(--ink)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin:10px 0 4px}
+.tblw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin:10px 0}
+table.dt{border-collapse:collapse;width:100%;font-size:14px}
+table.dt th,table.dt td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.dt th{background:var(--panel);color:var(--quiet);font-size:13px}
+table.dt td:first-child{font-weight:700;color:var(--ink);min-width:9em}
+table.dt tr:last-child td{border-bottom:0}
+.fig{margin:14px 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.fig svg,.fig img{display:block;width:100%;height:auto;border-radius:6px}
+.fig figcaption{font-size:13px;color:var(--quiet);margin-top:8px}
+.callout{border-left:4px solid var(--acc);background:var(--panel);padding:10px 14px;border-radius:6px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Barlow,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:900px;margin:0 auto;padding:0 max(5vw,18px) 60px}.bk{display:flex;flex-wrap:wrap;gap:4px 24px;border-bottom:1px solid var(--line);margin-bottom:34px}.bk a{color:var(--acc);min-height:52px;display:inline-flex;align-items:center}
+h1,h3{font-family:"Chakra Petch",sans-serif;font-weight:600;line-height:1.15}h1{font-size:clamp(30px,5vw,44px);margin:0 0 18px}.doc h3{font-size:25px;margin-top:44px;scroll-margin-top:18px}.toc a{min-height:36px;display:inline-flex;align-items:center}a:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+@media(max-width:600px){table.dt,table.dt tbody,table.dt tr,table.dt td{display:block}table.dt thead{display:none}table.dt tr{padding:10px 14px;border-bottom:1px solid var(--line)}table.dt tr:last-child{border:0}table.dt td{padding:2px 0;border:0}.fig{overflow-x:auto}.fig svg,.fig img{min-width:620px}.fig figcaption{position:sticky;left:0}}
+</style></head><body><div class="wrap">
+<nav class="bk" aria-label="Navigation"><a href="../#ce-soir">Retour à la météo</a><a href="simulateur.html">Simulateur</a></nav>
+<article class="doc">
+<h1>Comment les prévisions sont calculées</h1>
+<p class="lead">Le tableau météo de Géodésique dit, pour les 7 nuits à venir, si le ciel de l'observatoire Leptina One (code UAI R76, Estinnes-au-Val, Belgique, 50,41 N / 4,10 E) permet d'observer. Il est recalculé deux fois par jour, vers 7h50 et vers 16h45. Le but est de ne rater aucune occasion d'observer, même courte.</p>
+<p>Le verdict repose uniquement sur les nuages, le brouillard et la pluie. La Lune est affichée pour information, mais elle n'entre jamais dans le verdict.</p>
+
+<nav class="toc" aria-label="Sommaire">
+<a href="#doc-lire">Lire le tableau</a><a href="#doc-sources">Sources</a><a href="#doc-regles">Règles de calcul</a><a href="#doc-gramet">Gramet</a><a href="#doc-replis">Replis</a><a href="#doc-limites">Limites</a><a href="#doc-histo">Historique</a>
+</nav>
+
+<h3 id="doc-lire">Lire le tableau</h3>
+<div class="tblw"><table class="dt">
+<thead><tr><th>Élément</th><th>Ce qu'il montre</th></tr></thead>
+<tbody>
+<tr><td>Oui, Peut-être, Non</td><td>Le verdict de la nuit : vert, jaune ou rouge.</td></tr>
+<tr><td>Cases de 17h à 7h</td><td>Une case par heure. Vert ≤ 30 % de nuages ; jaune 31–60 % ou brouillard 20–49 % ; rouge &gt; 60 % ou brouillard ≥ 50 % ; gris = pas de donnée. Case pâle = crépuscule civil (hors nuit). P = pluie possible.</td></tr>
+<tr><td>Texte de la nuit</td><td>La meilleure période ou un court créneau, l'alerte de pluie, la température la plus basse, la Lune et le seeing.</td></tr>
+<tr><td>« Prévision incertaine »</td><td>Ce texte apparaît seulement quand les sources se contredisent de plus de 40 points sur la nuit : le verdict est alors fragile.</td></tr>
+<tr><td>Détail d'une nuit</td><td>Touche une nuit pour voir chaque heure : nuages, pluie, brouillard, température, humidité et seeing.</td></tr>
+<tr><td>Altitude des nuages</td><td>Le graphique appelé gramet, pour un modèle au choix. Voir la section <a href="#doc-gramet">Gramet</a>.</td></tr>
+<tr><td>Seeing</td><td>La stabilité de l'air. Médiane meteoblue sur la nuit : bon &lt; 1,2″, moyen &lt; 1,8″, médiocre au-delà.</td></tr>
+</tbody></table></div>
+
+<h3 id="doc-sources">Sources de données</h3>
+<p>Quatre sources sont lues pour la même position.</p>
+<div class="tblw"><table class="dt">
+<thead><tr><th>Source</th><th>Horizon</th><th>Ce qui est pris</th><th>Utilisé pour</th></tr></thead>
+<tbody>
+<tr><td><a href="https://clearoutside.com/forecast/50.41/4.10">Clear Outside</a></td><td>7 jours</td><td>Nuages total / bas / moyen / haut, brouillard, probabilité de pluie, température, humidité</td><td>Statut horaire, brouillard, pluie</td></tr>
+<tr><td><a href="https://www.meteoblue.com/fr/meteo/outdoorsports/seeing/estinnes-au-val_belgique_2798597">meteoblue Astronomy Seeing</a></td><td>3 jours</td><td>Nuages bas / moyens / hauts, seeing (secondes d'arc), indices de seeing, jet stream</td><td>Statut horaire (couche la plus couverte), seeing</td></tr>
+<tr><td><a href="https://open-meteo.com">Open-Meteo</a></td><td>7 jours</td><td>4 modèles : ECMWF IFS 0,25°, ICON-EU, GFS, ARPEGE Europe ; nuages, pluie, température, humidité, nuages à 10 altitudes</td><td>Statut horaire (médiane des 4), pluie, gramet</td></tr>
+<tr><td>Éphémérides (calcul local, PyEphem)</td><td>7 nuits</td><td>Soleil, crépuscules civil (−6°) et astronomique (−18°), Lune</td><td>Bornes de la nuit, affichage</td></tr>
+</tbody></table></div>
+<p>Toutes les heures sont en heure locale (Europe/Brussels).</p>
+
+<h3 id="doc-regles">Règles de calcul</h3>
+<p>Chaque heure reçoit le statut de la <b>médiane des sources</b>. La nuit est verte avec au moins 3 heures vertes d'affilée et pas 2 heures de pluie d'affilée. Une nuit qui n'est pas verte affiche son plus long créneau dégagé, dès 1 heure.</p>
+<figure class="fig">
+<svg viewBox="0 0 760 300" role="img" aria-label="Schéma : trois sources, leur médiane, le statut de l'heure, puis le verdict de la nuit et le créneau">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9fb0c8"/></marker></defs>
+<g font-family="Atkinson Hyperlegible,system-ui,sans-serif" font-size="13" fill="#e9eef6">
+<rect x="10" y="20" width="170" height="44" rx="8" fill="#16233a" stroke="#2a3a56"/><text x="95" y="47" text-anchor="middle">Clear Outside (total)</text>
+<rect x="10" y="80" width="170" height="44" rx="8" fill="#16233a" stroke="#2a3a56"/><text x="95" y="100" text-anchor="middle">meteoblue</text><text x="95" y="116" text-anchor="middle" fill="#9fb0c8" font-size="11">couche la plus couverte</text>
+<rect x="10" y="140" width="170" height="44" rx="8" fill="#16233a" stroke="#2a3a56"/><text x="95" y="160" text-anchor="middle">4 modèles</text><text x="95" y="176" text-anchor="middle" fill="#9fb0c8" font-size="11">leur médiane</text>
+<path d="M180 42L250 92M180 102L250 102M180 162L250 112" stroke="#9fb0c8" fill="none" marker-end="url(#ar)"/>
+<rect x="252" y="76" width="130" height="52" rx="8" fill="#16233a" stroke="#7cc4ff"/><text x="317" y="98" text-anchor="middle" font-weight="700">Médiane</text><text x="317" y="116" text-anchor="middle" fill="#9fb0c8" font-size="11">% de nuages retenu</text>
+<path d="M382 102L430 102" stroke="#9fb0c8" marker-end="url(#ar)"/>
+<rect x="432" y="66" width="150" height="72" rx="8" fill="#16233a" stroke="#2a3a56"/><text x="507" y="88" text-anchor="middle" font-weight="700">Statut de l'heure</text>
+<rect x="446" y="98" width="38" height="16" rx="3" fill="#2e9d4a"/><rect x="489" y="98" width="38" height="16" rx="3" fill="#d9a300"/><rect x="532" y="98" width="38" height="16" rx="3" fill="#d23b3b"/>
+<text x="465" y="130" text-anchor="middle" font-size="10" fill="#9fb0c8">≤30</text><text x="508" y="130" text-anchor="middle" font-size="10" fill="#9fb0c8">≤60</text><text x="551" y="130" text-anchor="middle" font-size="10" fill="#9fb0c8">&gt;60</text>
+<rect x="432" y="190" width="150" height="40" rx="8" fill="#16233a" stroke="#2a3a56"/><text x="507" y="208" text-anchor="middle">Brouillard</text><text x="507" y="223" text-anchor="middle" fill="#9fb0c8" font-size="11">peut dégrader le statut</text>
+<path d="M507 190L507 140" stroke="#9fb0c8" marker-end="url(#ar)"/>
+<path d="M582 92L620 60M582 112L620 160" stroke="#9fb0c8" fill="none" marker-end="url(#ar)"/>
+<rect x="622" y="20" width="130" height="80" rx="8" fill="#16233a" stroke="#2a3a56"/><text x="687" y="42" text-anchor="middle" font-weight="700">Verdict de la nuit</text><text x="687" y="62" text-anchor="middle" fill="#9fb0c8" font-size="11">vert : 3 h vertes</text><text x="687" y="77" text-anchor="middle" fill="#9fb0c8" font-size="11">jaune : 2 h ≤ jaune</text><text x="687" y="92" text-anchor="middle" fill="#9fb0c8" font-size="11">2 h de pluie : rouge</text>
+<rect x="622" y="130" width="130" height="66" rx="8" fill="#16233a" stroke="#2a3a56"/><text x="687" y="152" text-anchor="middle" font-weight="700">🔭 Créneau</text><text x="687" y="170" text-anchor="middle" fill="#9fb0c8" font-size="11">≥ 1 h verte sans pluie</text><text x="687" y="185" text-anchor="middle" fill="#9fb0c8" font-size="11">si la nuit n'est pas verte</text>
+<text x="380" y="280" text-anchor="middle" fill="#9fb0c8" font-size="12">Seules les heures de nuit noire (entre les crépuscules civils) comptent pour le verdict et le créneau.</text>
+</g></svg>
+<figcaption>Des sources au verdict : la médiane fixe le statut de chaque heure, puis le verdict et le créneau se lisent sur la nuit.</figcaption>
+</figure>
+<div class="tblw"><table class="dt">
+<thead><tr><th>Élément</th><th>Règle</th></tr></thead>
+<tbody>
+<tr><td>% de nuages retenu</td><td>Médiane des sources disponibles : Clear Outside total, la couche meteoblue la plus couverte, la médiane des 4 modèles. Avec 2 sources, c'est leur moyenne ; avec 1, cette valeur. Une source isolée ne peut pas bloquer une heure à elle seule.</td></tr>
+<tr><td>Statut – nuages</td><td>Vert ≤ 30 %, jaune 31–60 %, rouge &gt; 60 %</td></tr>
+<tr><td>Statut – brouillard</td><td>≥ 50 % → rouge ; 20–49 % → au moins jaune</td></tr>
+<tr><td>Heure pluvieuse</td><td>Clear Outside ≥ 30 % de probabilité, ou médiane des modèles ≥ 30 %, ou ≥ 0,1 mm</td></tr>
+<tr><td>Nuit prise en compte</td><td>De la fin du crépuscule civil du soir au début du crépuscule civil du matin</td></tr>
+<tr><td>Verdict Vert</td><td>Au moins 3 heures vertes consécutives</td></tr>
+<tr><td>Verdict Jaune</td><td>Sinon, au moins 2 heures vertes ou jaunes consécutives</td></tr>
+<tr><td>Verdict Rouge</td><td>Sinon ; ou dès 2 heures pluvieuses consécutives</td></tr>
+<tr><td>Meilleure fenêtre</td><td>La plus longue suite d'heures vertes sans pluie (si au moins 2), sinon vertes ou jaunes ; « — » pour une nuit rouge</td></tr>
+<tr><td>🔭 Créneau possible</td><td>Pour une nuit jaune ou rouge : la plus longue suite d'heures vertes sans pluie, dès 1 heure. Au-delà de 24–48 h, un créneau d'1–2 h reste incertain : le confirmer le soir même et avec le satellite.</td></tr>
+<tr><td>Accord des sources</td><td>Écart = max − min entre les 3 sources, heure par heure ; sur la nuit, écart médian ≤ 25 points = Bon, ≤ 40 = Moyen, au-delà = Faible et mention « prévision incertaine ». Le verdict ne change pas, mais il est fragile.</td></tr>
+<tr><td>Lune</td><td>Affichée uniquement ; n'entre jamais dans le verdict</td></tr>
+</tbody></table></div>
+<p><b>Exemple pour une heure :</b> Clear Outside 70 %, meteoblue 20 %, modèles 10 %. La médiane vaut <b>20 % → vert</b>. L'écart entre sources vaut 70 − 10 = 60 points : si toute la nuit ressemble à cela, elle est marquée « prévision incertaine ».</p>
+<p class="callout">Pour essayer les règles, ouvre le <a href="simulateur.html">simulateur</a> : change les % de nuages, le brouillard ou la pluie heure par heure, et le verdict se recalcule aussitôt.</p>
+
+<h3 id="doc-gramet">Gramet</h3>
+<p>Le gramet montre à quelle altitude se trouvent les nuages, heure par heure, selon un modèle choisi. Il complète le verdict, mais n'entre pas dans son calcul.</p>
+<figure class="fig"><img src="gramet-exemple.png" alt="Exemple de gramet ECMWF sur 3 jours : une nuit presque dégagée avec un banc de nuages bas, puis une nuit couverte du sol à 12 km avec de la pluie" loading="lazy"><figcaption>Exemple (ECMWF, 3 jours) : la première nuit est presque dégagée, avec un banc de nuages bas vers 0,5–1 km après minuit ; la dernière nuit est couverte du sol à 12 km, avec de la pluie.</figcaption></figure>
+<div class="tblw"><table class="dt">
+<thead><tr><th>Élément</th><th>Lecture</th></tr></thead>
+<tbody>
+<tr><td>Boutons</td><td>Modèle : ECMWF, ICON-EU, ARPEGE, GFS ou médiane des 4. Durée : cette nuit, 3 jours, 7 jours</td></tr>
+<tr><td>Axe horizontal</td><td>Une colonne par heure ; trait blanc = minuit</td></tr>
+<tr><td>Axe vertical</td><td>Altitude en km (gauche) et niveau de vol FL (droite). L'échelle est dilatée en bas : 0–2 km occupe 45 % de la hauteur, car les nuages bas comptent le plus</td></tr>
+<tr><td>Fond</td><td>Bleu nuit = nuit noire ; bleu clair = jour ou crépuscule</td></tr>
+<tr><td>Nuages</td><td>Voile léger = 10–30 % ; gris clair = 30–60 % ; gris foncé = plus de 60 %. Un contour marque 30 % et 60 %</td></tr>
+<tr><td>Barre sous le graphique</td><td>Couverture totale du modèle : vert ≤ 30 %, jaune ≤ 60 %, rouge au-delà</td></tr>
+<tr><td>Barres bleues</td><td>Pluie prévue (≥ 0,1 mm/h)</td></tr>
+<tr><td>Zone hachurée</td><td>Hors de portée du modèle (ICON-EU ~5 jours, ARPEGE ~4,5 jours)</td></tr>
+<tr><td>Survol ou toucher</td><td>Le détail de l'heure aux 10 niveaux</td></tr>
+</tbody></table></div>
+<p>Limites : seuls 10 niveaux sont fournis (1000 à 200 hPa, environ 0,1 à 11,8 km), le dessin interpole entre eux ; le brouillard et les stratus collés au sol n'y apparaissent pas ; la barre montre un seul modèle, alors que les cartes de nuit suivent la médiane des sources.</p>
+
+<h3 id="doc-replis">Replis et robustesse</h3>
+<p>Quand une source manque, le calcul continue avec les autres et le signale ; aucune valeur n'est inventée.</p>
+<div class="tblw"><table class="dt">
+<thead><tr><th>Situation</th><th>Ce qui se passe</th></tr></thead>
+<tbody>
+<tr><td>Open-Meteo indisponible (quota gratuit partagé, souvent l'après-midi)</td><td>Une seconde tentative ; si elle échoue, le verdict utilise Clear Outside et meteoblue, et le gramet précédent reste affiché</td></tr>
+<tr><td>meteoblue au-delà de 3 jours</td><td>Normal (version gratuite) : nuits 4 à 7 sans seeing</td></tr>
+<tr><td>Une heure sans aucune source</td><td>Statut gris « Inconnu » ; elle coupe les heures consécutives</td></tr>
+<tr><td>Nuit sans aucune donnée</td><td>Verdict « Inconnu »</td></tr>
+</tbody></table></div>
+
+<h3 id="doc-limites">Limites connues</h3>
+<ul>
+<li>Au-delà de 3–4 jours, toutes les prévisions de nuages perdent nettement en fiabilité.</li>
+<li>Clear Outside et meteoblue sont lus sur leurs pages web : un changement de mise en page peut faire manquer une source.</li>
+<li>Le verdict vaut pour Estinnes-au-Val ; à quelques dizaines de kilomètres, le ciel peut être différent.</li>
+<li>Avant de sortir le matériel, un coup d'œil au <a href="https://www.sat24.com/fr-be/city/22592#selectedLayer=euMicro">satellite en direct (Sat24)</a> reste la meilleure vérification.</li>
+</ul>
+
+<h3 id="doc-histo">Historique des règles</h3>
+<div class="tblw"><table class="dt">
+<thead><tr><th>Date</th><th>Changement</th><th>Pourquoi</th></tr></thead>
+<tbody>
+<tr><td>21/12/2026</td><td>Site public avec prévisions, documentation et simulateur</td><td>Partager la météo de l'observatoire</td></tr>
+<tr><td>29/11/2026</td><td>% retenu = médiane des sources (au lieu de la pire) ; créneaux courts dès 1 h</td><td>Ne rater aucune occasion d'observer, même courte</td></tr>
+<tr><td>29/11/2026</td><td>Accord des sources et alerte « sources en désaccord »</td><td>Signaler les nuits où les sources se contredisent</td></tr>
+<tr><td>29/11/2026</td><td>Gramet 7 jours par modèle</td><td>Voir l'altitude des nuages et comparer les modèles</td></tr>
+<tr><td>21/11/2026</td><td>Règles initiales : vert ≤ 30 %, jaune ≤ 60 %, 3 h vertes d'affilée, 2 h de pluie = rouge</td><td>Première version</td></tr>
+</tbody></table></div>
+</article>
+</div></body></html>

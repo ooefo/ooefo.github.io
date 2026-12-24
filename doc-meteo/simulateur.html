@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulateur règles R76</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calme, précis, carnet d'observation.
+   IDEA: la feuille de nuit d'un observatoire, une ligne par heure.
+   PICTURE: le verdict de la nuit en grand, la frise des 15 heures, puis la feuille éditable.
+   COLOUR and TYPE: ciel de nuit bleu profond, encre claire, vert/jaune/rouge = les statuts du dashboard ; Atkinson Hyperlegible.
+   LAYOUT: résultat en haut, préréglages, feuille horaire ; tout s'empile sous 600px. */
+:root{color-scheme:dark;--bg:#0f1a2b;--panel:#16233a;--line:#2a3a56;--ink:#e9eef6;--quiet:#9fb0c8;--vert:#2e9d4a;--jaune:#e0a800;--rouge:#d23b3b;--gris:#6b7789;--acc:#7cc4ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.08;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--quiet);margin:0 0 18px;max-width:70ch}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.k{color:var(--quiet);font-size:13px;margin:0 0 4px}
+.big{font-size:clamp(26px,3.6vw,36px);font-weight:700;line-height:1.1;margin:0}
+.mid{font-size:20px;font-weight:700;margin:0}
+.note{font-size:13px;color:var(--quiet);margin:6px 0 0}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.strip{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:3px;margin:18px 0 4px}
+.strip div{height:44px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff}
+.strip .out{opacity:.4}
+.hrs{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:3px;font-size:11px;color:var(--quiet);text-align:center}
+.cmp{margin-top:14px;font-size:14px;color:var(--quiet)}
+.cmp b{color:var(--ink)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 14px}
+button{font:inherit;font-size:14px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+label.tw{font-size:14px;color:var(--quiet);display:inline-flex;align-items:center;gap:6px;margin-right:12px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:13px;color:var(--quiet);font-weight:700;background:var(--panel);position:sticky;top:0}
+th:first-child,td:first-child{text-align:left}
+tr.out td{color:var(--quiet)}
+input[type=number]{width:64px;font:inherit;font-size:16px;padding:6px;border-radius:8px;border:1px solid var(--line);background:#0b1422;color:var(--ink);text-align:right}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
+.st{display:inline-block;min-width:58px;padding:2px 8px;border-radius:999px;color:#fff;font-size:13px;font-weight:700;text-align:center}
+.legend{font-size:13px;color:var(--quiet);margin-top:10px}
+a{color:var(--acc)}
+@media(max-width:600px){.strip div{height:32px;font-size:9px}.hrs{font-size:9px}th,td{padding:5px}input[type=number]{width:56px}}
+@media(prefers-reduced-motion:no-preference){.strip div{transition:background-color .25s}}
+</style>
+</head>
+<body>
+<nav style="max-width:1100px;margin:0 auto;padding:0 max(4vw,14px)"><a href="./" style="color:#7cc4ff;min-height:48px;display:inline-flex;align-items:center">Retour à la documentation</a></nav>
+<main class="band">
+  <h1>Simulateur des règles de la météo astro R76</h1>
+  <p class="sub">Change les % de nuages de chaque source, le brouillard ou la pluie : le verdict, la meilleure fenêtre, le créneau possible et l'accord des sources se recalculent avec exactement les règles du tableau météo (version du 29/11/2026). La dernière ligne compare avec l'ancienne règle « pire des sources ». <a href="./">Documentation complète</a></p>
+
+  <section class="res" aria-live="polite">
+    <div class="card"><p class="k">Verdict de la nuit</p><p class="big" id="verdict">—</p></div>
+    <div class="card"><p class="k">Meilleure fenêtre</p><p class="mid" id="fenetre">—</p><p class="k" style="margin-top:10px">Créneau possible (🔭)</p><p class="mid" id="creneau">—</p></div>
+    <div class="card"><p class="k">Accord des sources</p><p class="mid" id="accord">—</p><p class="note" id="accordNote"></p></div>
+  </section>
+
+  <div class="strip" id="strip" aria-label="Statut heure par heure"></div>
+  <div class="hrs" id="hrs"></div>
+  <p class="cmp" id="cmp"></p>
+
+  <h2 style="font-size:20px;margin:26px 0 4px">Feuille de nuit</h2>
+  <div class="tools" role="group" aria-label="Exemples">
+    <button type="button" data-p="desaccord">Désaccord (Ven 4 → sam 5)</button>
+    <button type="button" data-p="creneau">Trou d'1 h en début de soirée</button>
+    <button type="button" data-p="claire">Nuit claire</button>
+    <button type="button" data-p="pluie">Pluie après minuit</button>
+    <button type="button" data-p="vide">Tout vider</button>
+  </div>
+  <div class="tools">
+    <label class="tw">Fin du crépuscule civil <input type="number" id="ce" min="16" max="20" value="17"> h</label>
+    <label class="tw">Début du crépuscule civil <input type="number" id="cs" min="5" max="9" value="7"> h</label>
+  </div>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Heure</th><th>Clear Outside %</th><th>meteoblue %</th><th>Modèles %</th><th>Brouillard %</th><th>Pluie</th><th>Retenu</th><th>Statut</th><th>Écart</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <p class="legend">Case vide = source absente (par exemple meteoblue au-delà de 3 jours). Lignes pâles = crépuscule civil : elles ne comptent pas pour le verdict ni le créneau. Vert ≤ 30 %, jaune ≤ 60 %, rouge au-delà ; brouillard ≥ 50 % = rouge, 20–49 % = au moins jaune. Les exemples sont illustratifs ; « Désaccord » reprend les valeurs du dashboard du 29/11/2026 au matin.</p>
+</main>
+<script>
+{
+const H = [17,18,19,20,21,22,23,0,1,2,3,4,5,6,7];
+const COL = {0:'var(--vert)',1:'var(--jaune)',2:'var(--rouge)',null:'var(--gris)'};
+const NAME = {0:'Vert',1:'Jaune',2:'Rouge',null:'Inconnu'};
+const E = () => H.map(() => ({co:'',mb:'',mo:'',fog:'',rain:false}));
+const fill = (co, mb, mo, fog, rain) => H.map((_, i) => ({co: co ? co[i] : '', mb: mb ? mb[i] : '', mo: mo ? mo[i] : '', fog: fog ? fog[i] : '', rain: rain ? !!rain[i] : false}));
+const PRESETS = {
+  desaccord: fill([5,5,15,33,47,52,55,61,64,67,71,68,66,63,60], null, [48,54,52,38,20,5,4,4,6,5,4,7,7,7,4]),
+  creneau: fill([80,75,15,70,85,85,90,90,95,90,85,80,80,85,90], [85,80,20,75,80,80,85,90,90,90,85,80,80,80,85], [80,80,10,80,90,90,95,95,95,90,90,85,85,80,85]),
+  claire: fill([10,5,0,0,0,5,0,0,0,0,5,10,10,15,20], [5,0,0,0,0,0,0,0,5,5,5,10,10,10,15], [10,5,0,0,0,0,0,0,0,5,5,5,10,10,20]),
+  pluie: fill([20,15,10,10,15,20,30,70,90,95,95,90,80,70,60], [20,15,10,10,10,20,35,75,95,100,95,90,85,70,60], [15,10,5,10,15,25,40,80,95,100,100,95,85,75,60], null, [0,0,0,0,0,0,0,1,1,1,1,0,0,0,0]),
+  vide: E()
+};
+let data = PRESETS.desaccord.map(r => ({...r}));
+const $ = id => document.getElementById(id);
+const num = v => (v === '' || v === null || isNaN(+v)) ? null : Math.max(0, Math.min(100, +v));
+// arrondi comme Python : moitié vers le pair
+const pyRound = x => { const f = Math.floor(x), d = x - f; if (Math.abs(d - 0.5) < 1e-9) return f % 2 === 0 ? f : f + 1; return Math.round(x); };
+const median = a => { const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+const lvl = x => x === null ? null : (x <= 30 ? 0 : (x <= 60 ? 1 : 2));
+const streak = (vals, ok) => { let best = 0, cur = 0; for (const v of vals) { cur = ok(v) ? cur + 1 : 0; best = Math.max(best, cur); } return best; };
+const hh = h => String(h).padStart(2, '0') + 'h';
+function compute(rule) {
+  const ce = +$('ce').value || 17, cs = +$('cs').value || 7;
+  const hrs = data.map((r, i) => {
+    const h = H[i], co = num(r.co), mb = num(r.mb), mo = num(r.mo), fog = num(r.fog);
+    const srcv = [co, mb, mo].filter(v => v !== null);
+    const esrc = srcv.length >= 2 ? Math.max(...srcv) - Math.min(...srcv) : null;
+    const ret = srcv.length ? (rule === 'max' ? Math.max(...srcv) : pyRound(median(srcv))) : null;
+    const lv = [lvl(ret)];
+    if (fog !== null) { if (fog >= 50) lv.push(2); else if (fog >= 20) lv.push(1); }
+    const l = lv.filter(v => v !== null), st = l.length ? Math.max(...l) : null;
+    return {h, ret, st, rain: r.rain, esrc, dark: h >= ce || h < cs};
+  });
+  const dk = hrs.filter(x => x.dark), seq = dk.map(x => x.st);
+  const g = streak(seq, s => s === 0), gy = streak(seq, s => s !== null && s <= 1), rs = streak(dk.map(x => x.rain), Boolean);
+  let verdict = rs >= 2 ? 2 : (g >= 3 ? 0 : (gy >= 2 ? 1 : 2));
+  if (!seq.some(s => s !== null)) verdict = null;
+  const target = g >= 2 ? [0] : [0, 1]; let best = [0, null, null], cur = 0, s0 = null;
+  for (const x of hrs.filter(x => x.st !== null)) { if (target.includes(x.st) && !x.rain) { if (cur === 0) s0 = x.h; cur++; if (cur > best[0]) best = [cur, s0, x.h]; } else cur = 0; }
+  const win = (best[0] && (verdict === 0 || verdict === 1)) ? `${hh(best[1])}–${hh((best[2] + 1) % 24)}` : '—';
+  let bc = [0, null, null]; cur = 0;
+  for (const x of dk) { if (x.st === 0 && !x.rain) { if (cur === 0) s0 = x.h; cur++; if (cur > bc[0]) bc = [cur, s0, x.h]; } else cur = 0; }
+  const cren = (bc[0] && verdict !== 0) ? `${hh(bc[1])}–${hh((bc[2] + 1) % 24)} (${bc[0]} h)` : '—';
+  const es = dk.map(x => x.esrc).filter(v => v !== null), mes = es.length ? median(es) : null;
+  const acc = mes === null ? '—' : (mes <= 25 ? 'Bon' : (mes <= 40 ? 'Moyen' : 'Faible'));
+  return {hrs, verdict, win, cren, acc, mes, rain: rs};
+}
+function render() {
+  const r = compute('median'), old = compute('max');
+  $('verdict').innerHTML = `<span class="dot" style="background:${COL[r.verdict]}"></span>`;
+  $('verdict').append(NAME[r.verdict] + (r.rain >= 2 ? ' · pluie' : ''));
+  $('fenetre').textContent = r.win;
+  $('creneau').textContent = (r.cren !== '—' && r.cren.startsWith(r.win)) ? '= meilleure fenêtre' : r.cren;
+  $('accord').textContent = r.acc + (r.mes !== null ? ` (écart médian ${pyRound(r.mes)} pts)` : '');
+  $('accordNote').textContent = r.mes !== null && r.mes > 40 ? '⚠ Sources en désaccord : verdict fragile, à revoir plus près de la date.' : 'Calculé sur la nuit noire, quand au moins 2 sources sont présentes.';
+  $('strip').innerHTML = r.hrs.map(x => `<div class="${x.dark ? '' : 'out'}" style="background:${COL[x.st]}" title="${hh(x.h)} · ${NAME[x.st]}">${x.rain ? '☔' : (x.ret ?? '')}</div>`).join('');
+  $('hrs').innerHTML = r.hrs.map(x => `<span>${x.h}</span>`).join('');
+  $('cmp').innerHTML = '';
+  const b = document.createElement('b'); b.textContent = `${NAME[old.verdict]}, fenêtre ${old.win}`;
+  $('cmp').append('Avec l\'ancienne règle (pire des sources) : ', b, old.verdict !== r.verdict ? '. Le verdict change.' : '. Même verdict.');
+  r.hrs.forEach((x, i) => {
+    const tr = $('rows').rows[i]; tr.className = x.dark ? '' : 'out';
+    tr.cells[6].textContent = x.ret ?? '—';
+    tr.cells[7].innerHTML = `<span class="st" style="background:${COL[x.st]}">${NAME[x.st]}</span>`;
+    tr.cells[8].textContent = x.esrc ?? '—';
+  });
+}
+function build() {
+  $('rows').innerHTML = data.map((r, i) => `<tr><td>${hh(H[i])}</td>` +
+    ['co','mb','mo','fog'].map(k => `<td><input type="number" min="0" max="100" step="1" id="${k}${i}" data-i="${i}" data-k="${k}" aria-label="${k} ${hh(H[i])}"></td>`).join('') +
+    `<td><input type="checkbox" id="rain${i}" data-i="${i}" data-k="rain" aria-label="pluie ${hh(H[i])}"></td><td></td><td></td><td></td></tr>`).join('');
+  data.forEach((r, i) => { ['co','mb','mo','fog'].forEach(k => { $(k + i).value = r[k]; }); $('rain' + i).checked = r.rain; });
+  render();
+}
+$('rows').addEventListener('input', e => { const t = e.target, i = +t.dataset.i, k = t.dataset.k; if (!k) return; data[i][k] = k === 'rain' ? t.checked : t.value; render(); });
+$('ce').addEventListener('input', render); $('cs').addEventListener('input', render);
+document.querySelectorAll('[data-p]').forEach(btn => btn.addEventListener('click', () => {
+  data = PRESETS[btn.dataset.p].map(r => ({...r}));
+  document.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+  build();
+}));
+document.querySelector('[data-p=desaccord]').setAttribute('aria-pressed', 'true');
+build();
+}
+</script>
+</body>
+</html>
