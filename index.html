@@ -777,5 +777,13 @@ vif();setInterval(vif,6e4);tel.addEventListener('change',vif);
 const V={Vert:['oui','#3fbf74'],Jaune:['peut-être','#f2c230'],Rouge:['non','#d8493f']},[m,c]=V[N[0].verdict]||['pas de prévision','#5f6b7d'],x=$('kx-ce-soir'),i=document.createElement('i'),b=N[0].verdict==='Vert'?null:N.slice(1).find(n=>n.verdict==='Vert')||(N[0].verdict==='Jaune'?null:N.slice(1).find(n=>n.verdict==='Jaune'));i.style.background=c;
 x.replaceChildren(i,`${N[0].nuit===iso?'Observer cette nuit':F(N[0].nuit)[0].toUpperCase()+F(N[0].nuit).slice(1)}\u00a0: ${m}.`+(b?` ${F(b.nuit)[0].toUpperCase()+F(b.nuit).slice(1)}\u00a0: ${V[b.verdict][0]}`:''))}catch(e){}})()}
 </script>
+<script>
+// Statistiques de visite (GoatCounter, sans cookies) : chaque passion est comptée à part
+{const N={garde:['/','Page de garde'],astro:['/astronomie','Astronomie'],aviation:['/aviation','Aviation'],animaux:['/animaux','Animaux'],cigares:['/cigares','Cigares'],moto:['/moto','Moto'],jardin:['/jardin','Jardin'],table:['/gastronomie','Gastronomie'],nous:['/mauricette-et-moi','Mauricette et moi']};let last='',first=true;
+window.goatcounter={no_onload:true};
+window.compter=()=>{const v=document.querySelector('.view:not([hidden])')?.dataset.v;if(!v||v===last||!window.goatcounter?.count)return;last=v;const[path,title]=N[v]||['/'+v,v],o={path,title};if(!first)o.referrer=location.origin+'/';first=false;window.goatcounter.count(o)};
+addEventListener('hashchange',()=>setTimeout(window.compter))}
+</script>
+<script data-goatcounter="https://ooefo.goatcounter.com/count" async src="https://gc.zgo.at/count.js" onload="compter()"></script>
 </body>
 </html>
